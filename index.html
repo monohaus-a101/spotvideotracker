@@ -195,9 +195,19 @@ const PRODUCTS = [
 ];
 
 const REDIRECT_MAP = {
+  "bebek": { hint: "Bebek ürününü Oyuncak & Çocuk kategorisinde değerlendirdik.", prod: "Oyuncak" },
+  "bebek urun": { hint: null, prod: "Oyuncak" },
+  "bebek aksesuar": { hint: null, prod: "Oyuncak" },
+  "cocuk": { hint: "Çocuk ürününü Oyuncak & Çocuk kategorisinde değerlendirdik.", prod: "Oyuncak" },
+  "oyun": { hint: "Oyun ürününü Oyuncak & Çocuk kategorisinde değerlendirdik.", prod: "Oyuncak" },
+  "puzzle": { hint: null, prod: "Oyuncak" },
+  "pelus": { hint: "Peluşu Oyuncak & Çocuk kategorisinde değerlendirdik.", prod: "Oyuncak" },
+  "lego": { hint: "Lego'yu Oyuncak & Çocuk kategorisinde değerlendirdik.", prod: "Oyuncak" },
+  "figur": { hint: "Figürü Oyuncak & Çocuk kategorisinde değerlendirdik.", prod: "Oyuncak" },
   "pompa": { hint: "\"Pompa\" havuz veya bisiklet pompası olabilir — Bahçe & Outdoor verisi kullandık.", prod: "Havuz / Pompa Ekipmanı" },
   "su pompasi": { hint: "Su pompasını Bahçe & Outdoor olarak değerlendirdik.", prod: "Havuz / Pompa Ekipmanı" },
   "hava pompasi": { hint: "Hava pompasını Bahçe & Outdoor ekipmanı olarak değerlendirdik.", prod: "Havuz / Pompa Ekipmanı" },
+  "bisiklet pompasi": { hint: "Bisiklet pompasını Bahçe & Outdoor'da değerlendirdik.", prod: "Havuz / Pompa Ekipmanı" },
   "robot supurge": { hint: "Robot süpürgeyi Beyaz Eşya & Temizlik'te değerlendirdik.", prod: "Dik Süpürge" },
   "sac kurutma": { hint: "Saç kurutma makinesini Kişisel Bakım'da değerlendirdik.", prod: "Saç Bakım Seti" },
   "sac duzlestirici": { hint: "Saç düzleştiriciyi Kişisel Bakım'da değerlendirdik.", prod: "Saç Bakım Seti" },
@@ -223,7 +233,26 @@ const REDIRECT_MAP = {
   "bavul": { hint: null, prod: "Valiz / Bavul" },
   "canta": { hint: "Çantayı Aksesuar & Özel Gün'de değerlendirdik.", prod: "Valiz / Bavul" },
   "dikis": { hint: null, prod: "Dikiş / Overlok Makinesi" },
-  "overlok": { hint: null, prod: "Dikiş / Overlok Makinesi" }
+  "overlok": { hint: null, prod: "Dikiş / Overlok Makinesi" },
+  "tava": { hint: "Tavayı Mutfak & Pişirme kategorisinde değerlendirdik.", prod: "Tencere / Tava Seti" },
+  "tencere": { hint: null, prod: "Tencere / Tava Seti" },
+  "cay": { hint: "Çayı Mutfak & Pişirme kategorisinde değerlendirdik.", prod: "Çaydanlık / Su Isıtıcı" },
+  "bardak": { hint: "Bardağı Sofra & Züccaciye kategorisinde değerlendirdik.", prod: "Paşabahçe / Cam Ürünleri" },
+  "tabak": { hint: "Tabağı Sofra & Züccaciye kategorisinde değerlendirdik.", prod: "Paşabahçe / Cam Ürünleri" },
+  "kase": { hint: "Kaseyi Sofra & Züccaciye kategorisinde değerlendirdik.", prod: "Paşabahçe / Cam Ürünleri" },
+  "cam urun": { hint: null, prod: "Paşabahçe / Cam Ürünleri" },
+  "saat": { hint: "Saati Aksesuar & Özel Gün kategorisinde değerlendirdik.", prod: "Erkek Kol Saati" },
+  "spor": { hint: "Spor ekipmanını Bahçe & Outdoor kategorisinde değerlendirdik.", prod: "Masa Tenisi / Spor Aleti" },
+  "havuz": { hint: null, prod: "Havuz / Pompa Ekipmanı" },
+  "kamp": { hint: null, prod: "Kamp / Outdoor Ekipmanı" },
+  "cadir": { hint: "Çadırı Bahçe & Outdoor kategorisinde değerlendirdik.", prod: "Kamp / Outdoor Ekipmanı" },
+  "suluk": { hint: "Suluğu Sofra & Züccaciye kategorisinde değerlendirdik.", prod: "Termos" },
+  "aksesuar": { hint: "Aksesuar için en yakın kategoriyi kullandık.", prod: "Akıllı Saat / Fitness Band" },
+  "dekor": { hint: "Dekorasyonu Ev & Hobi kategorisinde değerlendirdik.", prod: "Çiçek / Saksı" },
+  "aydinlatma": { hint: "Aydınlatmayı Ev & Hobi kategorisinde değerlendirdik.", prod: "Hırdavat / Alet Takımı" },
+  "oyun konsolu": { hint: "Oyun konsolunu Gaming / Elektronik kategorisinde değerlendirdik.", prod: "Gaming / Oyun Ekipmanı" },
+  "kulaklık": { hint: null, prod: "Hoparlör" },
+  "kulaklik": { hint: null, prod: "Hoparlör" }
 };
 
 function normalize(str) {
@@ -241,46 +270,53 @@ function tokenScore(q, key) {
   return hits / Math.max(qw.length,1);
 }
 
-function findProduct(q) {
-  let best=null, bestS=0;
+function bestMatch(q) {
+  // Tüm ürünleri ve kategorileri tara, en yüksek skoru bul — eşik yok
+  let bestProd=null, bestProdS=0;
   for (const p of PRODUCTS) {
     const key = normalize(p.key+' '+p.name);
-    const s = tokenScore(q,key);
-    if (s>bestS && s>=0.35) { bestS=s; best=p; }
+    // substring match bonus
+    let s = tokenScore(q, key);
+    if (key.includes(q) && q.length>=2) s = Math.max(s, 0.6);
+    if (normalize(p.name).includes(q) && q.length>=2) s = Math.max(s, 0.8);
+    if (s > bestProdS) { bestProdS = s; bestProd = p; }
   }
-  return best;
-}
 
-function findCategory(q) {
+  let bestCat=CATEGORIES[0], bestCatS=0;
   const CAT_KW = {
     "Saklama & Düzenleme":["saklama","duzenleme","organizer","duzenleyici","kutu","raf","sepet","kabi","erzak","baharatlik"],
     "Beyaz Eşya & Temizlik":["supurge","temizleyici","yikama","makine","buharli","utu","temizlik","robot","mop"],
-    "Kişisel Bakım":["sac","bakim","epilasyon","tuy alma","masaj","dis","kozmetik","makyaj","kadin","kurutma"],
-    "Sofra & Züccaciye":["bardak","fincan","tabak","kase","caydanlik","termos","demlik","tepsi","pasabahce","cam","matara"],
-    "Bahçe & Outdoor":["bahce","piknik","kamp","outdoor","balikci","deniz","havuz","pompa","trambolin","masa tenisi","kano","saksi"],
-    "Elektronik & Aksesuar":["hoparlor","kulaklik","powerbank","usb","bluetooth","gaming","tablet","telefon","akilli saat","led","tv","sarj","batarya","kablo"],
-    "Ev & Hobi":["piyano","keman","muzik","oyun","masa oyunu","kutu oyun","hirdavat","ofis","masa lambasi","dekorasyon","cicek","pelus"],
-    "Aksesuar & Özel Gün":["valiz","bavul","canta","sirt cantasi","aksesuar","saat","kol saati","gozluk","taki","yilbasi","kirtasiye"],
-    "Mutfak & Pişirme":["tencere","tava","airfryer","fritoz","blender","mikser","kahve","cay","waffle","tost","firin","mutfak","cezve"],
-    "Oyuncak & Çocuk":["oyuncak","cocuk","bebek","puzzle","pelus","robot oyuncak","araba oyuncak","kumanda","trambolin"],
-    "Motor & Araç":["motor","motosiklet","araba","arac","moped","volta","carplay","paspas","antifriz","oto","kamyonet"]
+    "Kişisel Bakım":["sac","bakim","epilasyon","tuy alma","masaj","dis","kozmetik","makyaj","kadin","kurutma","sac sekillendirici"],
+    "Sofra & Züccaciye":["bardak","fincan","tabak","kase","caydanlik","termos","demlik","tepsi","pasabahce","cam","matara","suluk"],
+    "Bahçe & Outdoor":["bahce","piknik","kamp","outdoor","balikci","deniz","havuz","pompa","trambolin","masa tenisi","kano","saksi","cadir","sulama"],
+    "Elektronik & Aksesuar":["hoparlor","kulaklik","powerbank","usb","bluetooth","gaming","tablet","telefon","akilli saat","led","tv","sarj","batarya","kablo","ekran"],
+    "Ev & Hobi":["piyano","keman","muzik","oyun","masa oyunu","kutu oyun","hirdavat","ofis","masa lambasi","dekorasyon","cicek","pelus","nalburiye"],
+    "Aksesuar & Özel Gün":["valiz","bavul","canta","sirt cantasi","aksesuar","saat","kol saati","gozluk","taki","yilbasi","kirtasiye","okul"],
+    "Mutfak & Pişirme":["tencere","tava","airfryer","fritoz","blender","mikser","kahve","cay","waffle","tost","firin","mutfak","cezve","pisirici","ocak"],
+    "Oyuncak & Çocuk":["oyuncak","cocuk","bebek","puzzle","pelus","robot","kumanda","trambolin","lego","figur","araba oyuncak","kiz","erkek cocuk"],
+    "Motor & Araç":["motor","motosiklet","araba","arac","moped","volta","carplay","paspas","antifriz","oto","kamyonet","elektrikli arac"]
   };
   for (const cat of CATEGORIES) {
-    if (normalize(cat.name).includes(q)||q.includes(normalize(cat.name.split(' ')[0]))) return cat;
-  }
-  let best=null, bestS=0;
-  for (const cat of CATEGORIES) {
+    let s = 0;
+    if (normalize(cat.name).includes(q) && q.length>=2) s = Math.max(s, 0.9);
     const kws = CAT_KW[cat.name]||[];
-    let s=0;
-    for (const kw of kws) { if (q.includes(normalize(kw))) s+=normalize(kw).split(' ').length; }
-    if (s>bestS) { bestS=s; best=cat; }
+    for (const kw of kws) {
+      const nkw = normalize(kw);
+      if (q.includes(nkw) || nkw.includes(q)) s += nkw.split(' ').length * 0.3;
+    }
+    if (s > bestCatS) { bestCatS = s; bestCat = cat; }
   }
-  return bestS>0 ? best : null;
+
+  // Ürün mi kategori mi daha iyi eşleşti?
+  if (bestProdS >= bestCatS && bestProd) return { type: 'product', data: bestProd, score: bestProdS };
+  return { type: 'category', data: bestCat, score: bestCatS };
 }
 
 function findRedirect(q) {
+  // Önce tam kelime eşleşmesi
   for (const [kw,val] of Object.entries(REDIRECT_MAP)) {
-    if (q.includes(normalize(kw))) return val;
+    const nkw = normalize(kw);
+    if (q === nkw || q.includes(nkw)) return val;
   }
   return null;
 }
@@ -348,21 +384,33 @@ function doSearch(){
   if(!raw)return;
   document.getElementById('suggestions').style.display='none';
   const q=normalize(raw);
-  const prod=findProduct(q);
-  if(prod){renderResult(blend(prod),'product',null,raw);return;}
+
+  // Redirect map — özel yönlendirmeler (bebek, pompa vs) önce kontrol et
   const red=findRedirect(q);
-  if(red){const rp=PRODUCTS.find(p=>normalize(p.name).includes(normalize(red.prod))||normalize(red.prod).includes(normalize(p.name.split(' ')[0])));if(rp){renderResult(blend(rp),'product',red.hint,raw);return;}}
-  const cat=findCategory(q);
-  if(cat){renderResult(cat,'category','"'+raw+'" için direkt ürün verisi yok — en yakın kategori "'+cat.name+'" ortalaması kullanıldı.',raw);return;}
-  const bestCat=CATEGORIES.reduce((a,b)=>tokenScore(q,normalize(b.name))>tokenScore(q,normalize(a.name))?b:a);
-  renderResult(bestCat,'category','"'+raw+'" için direkt eşleşme bulunamadı — en yakın kategori "'+bestCat.name+'" olarak değerlendirildi.',raw);
+  if(red){
+    const rp=PRODUCTS.find(p=>normalize(p.name+' '+p.key).includes(normalize(red.prod.split('/')[0].split('(')[0].trim())));
+    if(rp){renderResult(blend(rp),'product',red.hint,raw);return;}
+  }
+
+  // Her zaman bir sonuç döner — eşik yok
+  const match=bestMatch(q);
+  if(match.type==='product'){
+    const hint = match.score < 0.3 ? '"'+raw+'" için direkt eşleşme bulunamadı — en yakın ürün olan "'+match.data.name+'" verisi kullanıldı.' : null;
+    renderResult(blend(match.data),'product',hint,raw);
+  } else {
+    const hint = '"'+raw+'" için direkt ürün verisi yok — en yakın kategori "'+match.data.name+'" ortalaması kullanıldı.';
+    renderResult(match.data,'category',hint,raw);
+  }
 }
 
 const inp=document.getElementById('searchInput');
 inp.addEventListener('input',()=>{
   const q=normalize(inp.value);
   if(q.length<2){document.getElementById('suggestions').style.display='none';return;}
-  const pm=PRODUCTS.filter(p=>{const k=normalize(p.key+' '+p.name);return k.includes(q)||tokenScore(q,k)>=0.3;}).slice(0,5);
+  const pm=PRODUCTS.filter(p=>{
+    const k=normalize(p.key+' '+p.name);
+    return normalize(p.name).includes(q) || k.includes(q) || tokenScore(q,k)>=0.3;
+  }).slice(0,5);
   const cm=CATEGORIES.filter(c=>normalize(c.name).includes(q)).slice(0,2);
   const all=[...pm.map(p=>({label:p.name,tag:'Ürün',obj:p,type:'product'})),...cm.map(c=>({label:c.name,tag:'Kategori',obj:c,type:'category'}))];
   if(!all.length){document.getElementById('suggestions').style.display='none';return;}
