@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A101 Spot Video Karar Aracı</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.0.0/tabler-icons.min.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #ffffff;
+    --bg-secondary: #f5f5f4;
+    --bg-tertiary: #efefed;
+    --text: #1a1a18;
+    --text-secondary: #6b6b67;
+    --border: rgba(0,0,0,0.12);
+    --border-md: rgba(0,0,0,0.22);
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --green-bg: #eaf3de;
+    --green-border: #639922;
+    --green-text: #3b6d11;
+    --yellow-bg: #faeeda;
+    --yellow-border: #BA7517;
+    --yellow-text: #854f0b;
+    --red-bg: #fcebeb;
+    --red-border: #E24B4A;
+    --red-text: #a32d2d;
+    --green-bar: #639922;
+    --yellow-bar: #BA7517;
+    --red-bar: #E24B4A;
+  }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg-tertiary); color: var(--text); min-height: 100vh; padding: 2rem 1rem; }
+  .page { max-width: 680px; margin: 0 auto; }
+  .brand { font-size: 12px; font-weight: 500; color: var(--text-secondary); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 1.5rem; }
+  .header { margin-bottom: 1.5rem; }
+  .header h1 { font-size: 22px; font-weight: 500; color: var(--text); }
+  .header p { font-size: 13px; color: var(--text-secondary); margin-top: 4px; }
+  .card { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 1.5rem; }
+  .search-row { display: flex; gap: 8px; margin-bottom: 1rem; }
+  .search-row input { flex: 1; font-size: 15px; padding: 0 12px; height: 40px; border: 0.5px solid var(--border-md); border-radius: var(--radius-md); background: var(--bg); color: var(--text); outline: none; font-family: inherit; }
+  .search-row input:focus { border-color: #1a1a18; }
+  .search-row button { height: 40px; padding: 0 16px; font-size: 14px; font-family: inherit; background: var(--text); color: var(--bg); border: none; border-radius: var(--radius-md); cursor: pointer; white-space: nowrap; }
+  .search-row button:hover { opacity: 0.85; }
+  .suggestions { background: var(--bg); border: 0.5px solid var(--border-md); border-radius: var(--radius-md); overflow: hidden; margin-bottom: 1rem; display: none; }
+  .suggestion-item { padding: 9px 12px; font-size: 14px; cursor: pointer; color: var(--text); display: flex; align-items: center; justify-content: space-between; }
+  .suggestion-item:hover { background: var(--bg-secondary); }
+  .suggestion-item .tag { font-size: 11px; color: var(--text-secondary); }
+  .result-area { display: none; }
+  .match-type { font-size: 11px; font-weight: 500; padding: 3px 10px; border-radius: 20px; margin-bottom: 1rem; display: inline-block; background: var(--bg-secondary); color: var(--text-secondary); }
+  .match-exact { background: var(--green-bg); color: var(--green-text); }
+  .match-blend { background: var(--yellow-bg); color: var(--yellow-text); }
+  .redirect-note { font-size: 12px; color: var(--text-secondary); background: var(--bg-secondary); border-radius: var(--radius-md); padding: 0.6rem 1rem; margin-bottom: 1rem; line-height: 1.5; display: none; }
+  .redirect-note strong { color: var(--text); font-weight: 500; }
+  .verdict-bar { display: flex; align-items: center; gap: 12px; padding: 1rem 1.25rem; border-radius: var(--radius-md); margin-bottom: 1.25rem; }
+  .verdict-bar.green { background: var(--green-bg); border: 1px solid var(--green-border); }
+  .verdict-bar.yellow { background: var(--yellow-bg); border: 1px solid var(--yellow-border); }
+  .verdict-bar.red { background: var(--red-bg); border: 1px solid var(--red-border); }
+  .verdict-icon { font-size: 28px; line-height: 1; }
+  .verdict-text h3 { font-size: 16px; font-weight: 500; }
+  .verdict-text h3.green { color: var(--green-text); }
+  .verdict-text h3.yellow { color: var(--yellow-text); }
+  .verdict-text h3.red { color: var(--red-text); }
+  .verdict-text p { font-size: 13px; margin-top: 3px; color: var(--text-secondary); }
+  .metrics-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 1.25rem; }
+  @media (max-width: 480px) { .metrics-grid { grid-template-columns: repeat(2, 1fr); } }
+  .metric-card { background: var(--bg-secondary); border-radius: var(--radius-md); padding: 0.75rem; }
+  .metric-card .label { font-size: 11px; color: var(--text-secondary); margin-bottom: 4px; }
+  .metric-card .value { font-size: 20px; font-weight: 500; color: var(--text); }
+  .metric-card .vs { font-size: 11px; margin-top: 2px; }
+  .vs.better { color: var(--green-text); }
+  .vs.worse { color: var(--red-text); }
+  .vs.same { color: var(--text-secondary); }
+  .benchmark-section { border-top: 0.5px solid var(--border); padding-top: 1rem; margin-top: 0.25rem; }
+  .benchmark-section h4 { font-size: 12px; color: var(--text-secondary); margin-bottom: 0.75rem; }
+  .benchmark-bar { margin-bottom: 0.85rem; }
+  .benchmark-bar label { font-size: 12px; color: var(--text-secondary); display: flex; justify-content: space-between; margin-bottom: 4px; }
+  .bar-track { height: 6px; background: var(--bg-tertiary); border-radius: 4px; position: relative; overflow: visible; }
+  .bar-fill { height: 6px; border-radius: 4px; position: absolute; left: 0; top: 0; transition: width 0.4s; }
+  .bar-fill.green { background: var(--green-bar); }
+  .bar-fill.yellow { background: var(--yellow-bar); }
+  .bar-fill.red { background: var(--red-bar); }
+  .bar-avg { position: absolute; top: -3px; width: 2px; height: 12px; background: var(--text-secondary); border-radius: 1px; opacity: 0.5; }
+  .insight { background: var(--bg-secondary); border-radius: var(--radius-md); padding: 0.75rem 1rem; font-size: 13px; color: var(--text-secondary); line-height: 1.6; margin-top: 1rem; }
+  .insight strong { color: var(--text); font-weight: 500; }
+  .footer { text-align: center; font-size: 11px; color: var(--text-secondary); margin-top: 1.5rem; opacity: 0.6; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="brand">Monohaus × Medya101</div>
+  <div class="header">
+    <h1>A101 Spot Video Karar Aracı</h1>
+    <p>511 video · 11 kategori · 323 ürün · IG benchmark (Oca'25–Nis'26)</p>
+  </div>
+  <div class="card">
+    <div class="search-row">
+      <input type="text" id="searchInput" placeholder="Ürün veya kategori yaz... (ör: Termos, Pompa, Süpürge)" autocomplete="off" />
+      <button onclick="doSearch()">Analiz Et</button>
+    </div>
+    <div class="suggestions" id="suggestions"></div>
+    <div class="result-area" id="resultArea">
+      <span class="match-type" id="matchType"></span>
+      <div class="redirect-note" id="redirectNote"></div>
+      <div class="verdict-bar" id="verdictBar">
+        <div class="verdict-icon" id="verdictIcon"></div>
+        <div class="verdict-text">
+          <h3 id="verdictTitle"></h3>
+          <p id="verdictDesc"></p>
+        </div>
+      </div>
+      <div class="metrics-grid" id="metricsGrid"></div>
+      <div class="benchmark-section">
+        <h4>Benchmark karşılaştırması — dikey çizgi A101 ortalaması</h4>
+        <div id="barCharts"></div>
+      </div>
+      <div class="insight" id="insightText"></div>
+    </div>
+  </div>
+  <div class="footer">Monohaus Strategic Intelligence · monohaus.co</div>
+</div>
+
+<script>
+const BENCHMARK = { hook: 0.149, view50: 0.298, ctr: 0.0123, cpc: 4.70, score: 0.40 };
+
+const CATEGORIES = [
+  { name: "Saklama & Düzenleme", hook: 0.296, view50: 0.493, ctr: 0.0168, cpc: 1.45, score: 0.72, videos: 17 },
+  { name: "Beyaz Eşya & Temizlik", hook: 0.281, view50: 0.479, ctr: 0.0152, cpc: 2.41, score: 0.63, videos: 41 },
+  { name: "Kişisel Bakım", hook: 0.219, view50: 0.453, ctr: 0.0143, cpc: 3.27, score: 0.58, videos: 23 },
+  { name: "Sofra & Züccaciye", hook: 0.201, view50: 0.420, ctr: 0.0131, cpc: 3.21, score: 0.55, videos: 67 },
+  { name: "Bahçe & Outdoor", hook: 0.169, view50: 0.398, ctr: 0.0118, cpc: 4.13, score: 0.47, videos: 35 },
+  { name: "Elektronik & Aksesuar", hook: 0.160, view50: 0.376, ctr: 0.0112, cpc: 4.31, score: 0.45, videos: 34 },
+  { name: "Ev & Hobi", hook: 0.148, view50: 0.356, ctr: 0.0108, cpc: 3.96, score: 0.43, videos: 34 },
+  { name: "Aksesuar & Özel Gün", hook: 0.109, view50: 0.312, ctr: 0.0095, cpc: 6.00, score: 0.35, videos: 25 },
+  { name: "Mutfak & Pişirme", hook: 0.143, view50: 0.346, ctr: 0.0072, cpc: 5.12, score: 0.38, videos: 81 },
+  { name: "Oyuncak & Çocuk", hook: 0.118, view50: 0.276, ctr: 0.0085, cpc: 5.72, score: 0.33, videos: 75 },
+  { name: "Motor & Araç", hook: 0.090, view50: 0.316, ctr: 0.0068, cpc: 7.19, score: 0.29, videos: 79 }
+];
+
+const PRODUCTS = [
+  { name: "Portatif Klima", key: "portatif klima sogutma", hook: 0.4217, view50: 0.7621, ctr: 0.0646, cpc: 0.462, score: 0.946, videos: 1, cat: "Beyaz Eşya & Temizlik" },
+  { name: "Dondurma Makinesi", key: "dondurma makinesi", hook: 0.3659, view50: 0.6957, ctr: 0.0529, cpc: 0.739, score: 0.820, videos: 1, cat: "Mutfak & Pişirme" },
+  { name: "Süpürge ve Zemin Temizleyici", key: "supurge zemin temizleyici", hook: 0.3855, view50: 0.4827, ctr: 0.0628, cpc: 0.449, score: 0.791, videos: 1, cat: "Beyaz Eşya & Temizlik" },
+  { name: "Takip Cihazı", key: "takip cihazi gps tracker konum", hook: 0.5028, view50: 0.3067, ctr: 0.0610, cpc: 0.354, score: 0.782, videos: 1, cat: "Elektronik & Aksesuar" },
+  { name: "TantiToni Kapaklı Termos", key: "tantitoni termos kapakli", hook: 0.3692, view50: 0.6505, ctr: 0.0473, cpc: 0.546, score: 0.774, videos: 1, cat: "Sofra & Züccaciye" },
+  { name: "Araç İçi Buzdolabı", key: "arac ici buzdolabi araba mini buzdolabi", hook: 0.3204, view50: 0.6031, ctr: 0.0568, cpc: 0.492, score: 0.769, videos: 1, cat: "Motor & Araç" },
+  { name: "Yıkama Makinesi", key: "yikama makinesi camasir mini", hook: 0.3809, view50: 0.5582, ctr: 0.0485, cpc: 0.477, score: 0.747, videos: 1, cat: "Beyaz Eşya & Temizlik" },
+  { name: "Elektronik Batarı", key: "elektronik batari batarya pil", hook: 0.3726, view50: 0.4558, ctr: 0.0567, cpc: 0.361, score: 0.739, videos: 1, cat: "Elektronik & Aksesuar" },
+  { name: "Taraftar / Vantilatör", key: "taraftar fan vantilator serinletici sogutma", hook: 0.3488, view50: 0.5681, ctr: 0.0499, cpc: 0.456, score: 0.737, videos: 1, cat: "Elektronik & Aksesuar" },
+  { name: "Powerbank", key: "powerbank sarj aleti tasinabilir sarj", hook: 0.3987, view50: 0.4794, ctr: 0.0506, cpc: 0.517, score: 0.735, videos: 1, cat: "Elektronik & Aksesuar" },
+  { name: "Dik Süpürge", key: "dik supurge elektrikli supurge dikey", hook: 0.4185, view50: 0.4704, ctr: 0.0411, cpc: 0.751, score: 0.695, videos: 5, cat: "Beyaz Eşya & Temizlik" },
+  { name: "Halı Yıkama Makinesi", key: "hali yikama makinesi koltuk temizleme", hook: 0.3603, view50: 0.4492, ctr: 0.0452, cpc: 0.568, score: 0.669, videos: 4, cat: "Beyaz Eşya & Temizlik" },
+  { name: "Singer Momento (Dikiş Makinesi)", key: "singer momento dikis makinesi", hook: 0.4409, view50: 0.3271, ctr: 0.0539, cpc: 0.475, score: 0.713, videos: 1, cat: "Ev & Hobi" },
+  { name: "Buharlı Temizleyici Mop", key: "buharli mop buhar temizleyici supurge", hook: 0.3672, view50: 0.4752, ctr: 0.0420, cpc: 0.518, score: 0.668, videos: 1, cat: "Beyaz Eşya & Temizlik" },
+  { name: "Masaj Aleti", key: "masaj aleti tabancasi cihazi", hook: 0.3496, view50: 0.5103, ctr: 0.0331, cpc: 0.915, score: 0.626, videos: 5, cat: "Kişisel Bakım" },
+  { name: "Saklama Kabı", key: "saklama kabi plastik kap gida kabi", hook: 0.2987, view50: 0.5130, ctr: 0.0285, cpc: 1.057, score: 0.569, videos: 5, cat: "Saklama & Düzenleme" },
+  { name: "Hoparlör", key: "hoparlor bluetooth speaker ses sistemi", hook: 0.3139, view50: 0.3766, ctr: 0.0273, cpc: 1.850, score: 0.514, videos: 7, cat: "Elektronik & Aksesuar" },
+  { name: "Termos", key: "termos matara su soguk icecek kabi", hook: 0.2649, view50: 0.4889, ctr: 0.0223, cpc: 1.288, score: 0.505, videos: 3, cat: "Sofra & Züccaciye" },
+  { name: "Hırdavat / Alet Takımı", key: "hirdavat alet takim tornavida", hook: 0.1888, view50: 0.2947, ctr: 0.0145, cpc: 3.628, score: 0.329, videos: 5, cat: "Ev & Hobi" },
+  { name: "Motosiklet", key: "motosiklet motor moto", hook: 0.1839, view50: 0.4212, ctr: 0.0271, cpc: 3.908, score: 0.446, videos: 3, cat: "Motor & Araç" },
+  { name: "Bisiklet", key: "bisiklet mountain bike dag", hook: 0.2581, view50: 0.3765, ctr: 0.0288, cpc: 3.074, score: 0.485, videos: 4, cat: "Bahçe & Outdoor" },
+  { name: "Tost Makinesi", key: "tost makinesi sandvic kahvalti aleti", hook: 0.4237, view50: 0.4210, ctr: 0.0435, cpc: 0.557, score: 0.689, videos: 2, cat: "Mutfak & Pişirme" },
+  { name: "Kahve Makinesi", key: "kahve makinesi filtre kapsul", hook: 0.3686, view50: 0.3676, ctr: 0.0312, cpc: 0.844, score: 0.566, videos: 2, cat: "Mutfak & Pişirme" },
+  { name: "AirFryer", key: "airfryer hava fritoz yagsiz", hook: 0.1429, view50: 0.3826, ctr: 0.0111, cpc: 1.359, score: 0.320, videos: 2, cat: "Mutfak & Pişirme" },
+  { name: "Blender", key: "blender smoothie meyve", hook: 0.0785, view50: 0.2047, ctr: 0.0026, cpc: 7.003, score: 0.155, videos: 3, cat: "Mutfak & Pişirme" },
+  { name: "Türk Kahvesi Makinesi", key: "turk kahvesi makinesi cezve elektrikli", hook: 0.3394, view50: 0.5280, ctr: 0.0434, cpc: 0.650, score: 0.680, videos: 2, cat: "Mutfak & Pişirme" },
+  { name: "Kozmetik Buzdolabı", key: "kozmetik buzdolabi mini makyaj", hook: 0.3437, view50: 0.5264, ctr: 0.0400, cpc: 0.783, score: 0.664, videos: 2, cat: "Kişisel Bakım" },
+  { name: "Paşabahçe / Cam Ürünleri", key: "pasabahce cam urun bardak seti borcam", hook: 0.2659, view50: 0.3465, ctr: 0.0183, cpc: 2.825, score: 0.422, videos: 5, cat: "Sofra & Züccaciye" },
+  { name: "Düzenleyici / Organizer", key: "duzenleyici organizer masa duzenleme cekmece", hook: 0.3143, view50: 0.6412, ctr: 0.0308, cpc: 0.945, score: 0.648, videos: 2, cat: "Saklama & Düzenleme" },
+  { name: "Baharatlık", key: "baharatlik baharat seti mutfak aksesuar", hook: 0.3769, view50: 0.3639, ctr: 0.0345, cpc: 0.677, score: 0.587, videos: 2, cat: "Saklama & Düzenleme" },
+  { name: "Erzak Kabı", key: "erzak kabi gida depolama tahil", hook: 0.3499, view50: 0.4224, ctr: 0.0264, cpc: 1.114, score: 0.553, videos: 2, cat: "Saklama & Düzenleme" },
+  { name: "Egzersiz Bisikleti", key: "egzersiz bisikleti spor kondisyon", hook: 0.3784, view50: 0.3360, ctr: 0.0365, cpc: 0.574, score: 0.586, videos: 1, cat: "Ev & Hobi" },
+  { name: "Çaydanlık / Su Isıtıcı", key: "caydanlik elektrikli su isitici kettle", hook: 0.3019, view50: 0.4027, ctr: 0.0341, cpc: 0.743, score: 0.552, videos: 1, cat: "Mutfak & Pişirme" },
+  { name: "Kedi / Köpek Ürünleri", key: "kedi kopek pet urun mama kabi tuvaleti hayvan", hook: 0.3936, view50: 0.4014, ctr: 0.0349, cpc: 0.597, score: 0.616, videos: 1, cat: "Ev & Hobi" },
+  { name: "Akıllı Saat / Fitness Band", key: "akilli saat smartwatch bileklik fitness band", hook: 0.3315, view50: 0.5650, ctr: 0.0340, cpc: 0.525, score: 0.643, videos: 1, cat: "Elektronik & Aksesuar" },
+  { name: "Seyahat Ütüsü", key: "seyahat utusu mini utu buharli giysi", hook: 0.3883, view50: 0.5211, ctr: 0.0452, cpc: 1.584, score: 0.718, videos: 1, cat: "Kişisel Bakım" },
+  { name: "Elektrikli Bisiklet / Scooter", key: "elektrikli bisiklet e-bike ebike scooter", hook: 0.2048, view50: 0.6946, ctr: 0.0474, cpc: 0.595, score: 0.684, videos: 1, cat: "Motor & Araç" },
+  { name: "Bahçe Bakım Ürünleri", key: "bahce bakimi alet cim sulama set", hook: 0.3597, view50: 0.4937, ctr: 0.0405, cpc: 0.652, score: 0.663, videos: 1, cat: "Bahçe & Outdoor" },
+  { name: "USB Kablo / Şarj Kablosu", key: "usb kablo sarj kablosu type-c lightning", hook: 0.3252, view50: 0.4789, ctr: 0.0457, cpc: 0.428, score: 0.661, videos: 1, cat: "Elektronik & Aksesuar" },
+  { name: "Dikiş / Overlok Makinesi", key: "overlok dikis makinesi elde dikis", hook: 0.4440, view50: 0.4424, ctr: 0.0384, cpc: 0.605, score: 0.686, videos: 1, cat: "Ev & Hobi" },
+  { name: "Saç Bakım Seti", key: "sac bakim kremi serumu maskesi urunleri", hook: 0.3447, view50: 0.4782, ctr: 0.0339, cpc: 1.077, score: 0.613, videos: 1, cat: "Kişisel Bakım" },
+  { name: "Fırın", key: "firin elektrikli mini pisirici", hook: 0.2955, view50: 0.5254, ctr: 0.0258, cpc: 1.055, score: 0.559, videos: 1, cat: "Mutfak & Pişirme" },
+  { name: "Mikser", key: "mikser el mikseri stand kek", hook: 0.2703, view50: 0.4957, ctr: 0.0317, cpc: 0.996, score: 0.560, videos: 1, cat: "Mutfak & Pişirme" },
+  { name: "Havuz / Pompa Ekipmanı", key: "havuz sisme yuzme pompa hava pompasi su pompasi bisiklet pompasi sisman", hook: 0.169, view50: 0.398, ctr: 0.0118, cpc: 4.13, score: 0.47, videos: 2, cat: "Bahçe & Outdoor" },
+  { name: "Kamp / Outdoor Ekipmanı", key: "kamp malzeme outdoor trekking yuruyus dag ekipmani", hook: 0.169, view50: 0.398, ctr: 0.0118, cpc: 4.13, score: 0.47, videos: 3, cat: "Bahçe & Outdoor" },
+  { name: "Epilasyon / Tüy Alma", key: "epilasyon tuy alma lazer bikini epilator", hook: 0.3848, view50: 0.5409, ctr: 0.0385, cpc: 0.570, score: 0.657, videos: 1, cat: "Kişisel Bakım" },
+  { name: "Çiçek / Saksı", key: "cicek saksi bitki ev dekor", hook: 0.4431, view50: 0.4475, ctr: 0.0436, cpc: 0.672, score: 0.715, videos: 1, cat: "Bahçe & Outdoor" },
+  { name: "Valiz / Bavul", key: "valiz bavul seyahat cantasi tekerlekli", hook: 0.0921, view50: 0.2999, ctr: 0.0173, cpc: 3.128, score: 0.294, videos: 4, cat: "Aksesuar & Özel Gün" },
+  { name: "Tencere / Tava Seti", key: "tencere tava set pisirme kabi", hook: 0.2340, view50: 0.3616, ctr: 0.0368, cpc: 0.975, score: 0.530, videos: 1, cat: "Mutfak & Pişirme" },
+  { name: "Oyuncak", key: "oyuncak bebek oyuncagi cocuk oyunu puzzle peluş robot kumanda", hook: 0.0955, view50: 0.1908, ctr: 0.0047, cpc: 6.741, score: 0.171, videos: 39, cat: "Oyuncak & Çocuk" },
+  { name: "Gaming / Oyun Ekipmanı", key: "gaming oyun ekipmani aksesuar koltuk piranha thull", hook: 0.2261, view50: 0.4995, ctr: 0.0524, cpc: 0.361, score: 0.639, videos: 2, cat: "Elektronik & Aksesuar" },
+  { name: "Erkek Kol Saati", key: "erkek saat kol saati deri metal", hook: 0.3635, view50: 0.5115, ctr: 0.0310, cpc: 0.890, score: 0.625, videos: 1, cat: "Aksesuar & Özel Gün" },
+  { name: "Masa Tenisi / Spor Aleti", key: "masa tenisi spor ekipman ping pong alet", hook: 0.2355, view50: 0.4982, ctr: 0.0436, cpc: 0.452, score: 0.599, videos: 2, cat: "Bahçe & Outdoor" },
+  { name: "Trambolin", key: "trambolin cocuk zipla atlama parkur", hook: 0.2378, view50: 0.4042, ctr: 0.0266, cpc: 2.063, score: 0.472, videos: 1, cat: "Oyuncak & Çocuk" }
+];
+
+const REDIRECT_MAP = {
+  "pompa": { hint: "\"Pompa\" havuz veya bisiklet pompası olabilir — Bahçe & Outdoor verisi kullandık.", prod: "Havuz / Pompa Ekipmanı" },
+  "su pompasi": { hint: "Su pompasını Bahçe & Outdoor olarak değerlendirdik.", prod: "Havuz / Pompa Ekipmanı" },
+  "hava pompasi": { hint: "Hava pompasını Bahçe & Outdoor ekipmanı olarak değerlendirdik.", prod: "Havuz / Pompa Ekipmanı" },
+  "robot supurge": { hint: "Robot süpürgeyi Beyaz Eşya & Temizlik'te değerlendirdik.", prod: "Dik Süpürge" },
+  "sac kurutma": { hint: "Saç kurutma makinesini Kişisel Bakım'da değerlendirdik.", prod: "Saç Bakım Seti" },
+  "sac duzlestirici": { hint: "Saç düzleştiriciyi Kişisel Bakım'da değerlendirdik.", prod: "Saç Bakım Seti" },
+  "utu": { hint: null, prod: "Seyahat Ütüsü" },
+  "kettle": { hint: "Kettle'ı çaydanlık olarak değerlendirdik.", prod: "Çaydanlık / Su Isıtıcı" },
+  "su isitici": { hint: null, prod: "Çaydanlık / Su Isıtıcı" },
+  "fritoz": { hint: null, prod: "AirFryer" },
+  "hava fritoz": { hint: null, prod: "AirFryer" },
+  "smoothie": { hint: "Smoothie makinesini blender kategorisinde değerlendirdik.", prod: "Blender" },
+  "scooter": { hint: "Scooter'ı elektrikli bisiklet olarak değerlendirdik.", prod: "Elektrikli Bisiklet / Scooter" },
+  "ebike": { hint: null, prod: "Elektrikli Bisiklet / Scooter" },
+  "smartwatch": { hint: "Smartwatch'ı akıllı saat olarak değerlendirdik.", prod: "Akıllı Saat / Fitness Band" },
+  "fitness band": { hint: null, prod: "Akıllı Saat / Fitness Band" },
+  "speaker": { hint: "Speaker'ı Bluetooth hoparlör olarak değerlendirdik.", prod: "Hoparlör" },
+  "mini buzdolabi": { hint: null, prod: "Kozmetik Buzdolabı" },
+  "tracker": { hint: "GPS tracker'ı takip cihazı olarak değerlendirdik.", prod: "Takip Cihazı" },
+  "gps": { hint: "GPS'i takip cihazı olarak değerlendirdik.", prod: "Takip Cihazı" },
+  "kedi": { hint: null, prod: "Kedi / Köpek Ürünleri" },
+  "kopek": { hint: null, prod: "Kedi / Köpek Ürünleri" },
+  "pet": { hint: null, prod: "Kedi / Köpek Ürünleri" },
+  "pil": { hint: null, prod: "Elektronik Batarı" },
+  "sarj": { hint: null, prod: "Powerbank" },
+  "bavul": { hint: null, prod: "Valiz / Bavul" },
+  "canta": { hint: "Çantayı Aksesuar & Özel Gün'de değerlendirdik.", prod: "Valiz / Bavul" },
+  "dikis": { hint: null, prod: "Dikiş / Overlok Makinesi" },
+  "overlok": { hint: null, prod: "Dikiş / Overlok Makinesi" }
+};
+
+function normalize(str) {
+  return (str||'').toLowerCase()
+    .replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ş/g,'s')
+    .replace(/ı/g,'i').replace(/ö/g,'o').replace(/ç/g,'c')
+    .replace(/[^a-z0-9 ]/g,'').trim();
+}
+
+function tokenScore(q, key) {
+  const qw = q.split(' ').filter(w=>w.length>1);
+  const kw = key.split(' ');
+  let hits = 0;
+  for (const w of qw) { if (kw.some(k=>k.includes(w)||w.includes(k))) hits++; }
+  return hits / Math.max(qw.length,1);
+}
+
+function findProduct(q) {
+  let best=null, bestS=0;
+  for (const p of PRODUCTS) {
+    const key = normalize(p.key+' '+p.name);
+    const s = tokenScore(q,key);
+    if (s>bestS && s>=0.35) { bestS=s; best=p; }
+  }
+  return best;
+}
+
+function findCategory(q) {
+  const CAT_KW = {
+    "Saklama & Düzenleme":["saklama","duzenleme","organizer","duzenleyici","kutu","raf","sepet","kabi","erzak","baharatlik"],
+    "Beyaz Eşya & Temizlik":["supurge","temizleyici","yikama","makine","buharli","utu","temizlik","robot","mop"],
+    "Kişisel Bakım":["sac","bakim","epilasyon","tuy alma","masaj","dis","kozmetik","makyaj","kadin","kurutma"],
+    "Sofra & Züccaciye":["bardak","fincan","tabak","kase","caydanlik","termos","demlik","tepsi","pasabahce","cam","matara"],
+    "Bahçe & Outdoor":["bahce","piknik","kamp","outdoor","balikci","deniz","havuz","pompa","trambolin","masa tenisi","kano","saksi"],
+    "Elektronik & Aksesuar":["hoparlor","kulaklik","powerbank","usb","bluetooth","gaming","tablet","telefon","akilli saat","led","tv","sarj","batarya","kablo"],
+    "Ev & Hobi":["piyano","keman","muzik","oyun","masa oyunu","kutu oyun","hirdavat","ofis","masa lambasi","dekorasyon","cicek","pelus"],
+    "Aksesuar & Özel Gün":["valiz","bavul","canta","sirt cantasi","aksesuar","saat","kol saati","gozluk","taki","yilbasi","kirtasiye"],
+    "Mutfak & Pişirme":["tencere","tava","airfryer","fritoz","blender","mikser","kahve","cay","waffle","tost","firin","mutfak","cezve"],
+    "Oyuncak & Çocuk":["oyuncak","cocuk","bebek","puzzle","pelus","robot oyuncak","araba oyuncak","kumanda","trambolin"],
+    "Motor & Araç":["motor","motosiklet","araba","arac","moped","volta","carplay","paspas","antifriz","oto","kamyonet"]
+  };
+  for (const cat of CATEGORIES) {
+    if (normalize(cat.name).includes(q)||q.includes(normalize(cat.name.split(' ')[0]))) return cat;
+  }
+  let best=null, bestS=0;
+  for (const cat of CATEGORIES) {
+    const kws = CAT_KW[cat.name]||[];
+    let s=0;
+    for (const kw of kws) { if (q.includes(normalize(kw))) s+=normalize(kw).split(' ').length; }
+    if (s>bestS) { bestS=s; best=cat; }
+  }
+  return bestS>0 ? best : null;
+}
+
+function findRedirect(q) {
+  for (const [kw,val] of Object.entries(REDIRECT_MAP)) {
+    if (q.includes(normalize(kw))) return val;
+  }
+  return null;
+}
+
+function getCat(p) { return CATEGORIES.find(c=>c.name===p.cat); }
+
+function blend(p) {
+  const cat = getCat(p);
+  if (!cat || p.videos>1) return p;
+  return { name:p.name, hook:p.hook*0.6+cat.hook*0.4, view50:p.view50*0.6+cat.view50*0.4, ctr:p.ctr*0.6+cat.ctr*0.4, cpc:p.cpc*0.6+cat.cpc*0.4, score:p.score*0.6+cat.score*0.4, videos:p.videos, cat:p.cat, blended:true, catName:cat.name };
+}
+
+function verdict(s,h,c) {
+  if (s>=0.60||(h>=0.25&&c<=2.0)) return 'green';
+  if (s>=0.40||(h>=0.14&&c<=5.0)) return 'yellow';
+  return 'red';
+}
+function pct(v){return(v*100).toFixed(1)+'%';}
+function tl(v){return '₺'+v.toFixed(2);}
+function vsText(val,bench,lb){
+  const d=((val-bench)/bench*100);
+  const better=lb?d<-5:d>5, worse=lb?d>5:d<-5;
+  if(better) return {cls:'better',text:(lb?'↓':'↑')+Math.abs(d).toFixed(0)+'% üstü'};
+  if(worse) return {cls:'worse',text:(lb?'↑':'↓')+Math.abs(d).toFixed(0)+'% altı'};
+  return {cls:'same',text:'Benchmark seviyesinde'};
+}
+
+function renderResult(data, type, rHint, rawQ) {
+  document.getElementById('resultArea').style.display='block';
+  const v=verdict(data.score,data.hook,data.cpc);
+
+  const mt=document.getElementById('matchType');
+  if(type==='product'&&!data.blended){mt.textContent='Ürün bazlı eşleşme';mt.className='match-type match-exact';}
+  else if(type==='product'&&data.blended){mt.textContent='1 yayın var — ürün + kategori ortalaması birlikte kullanıldı';mt.className='match-type match-blend';}
+  else{mt.textContent='Kategori ortalaması kullanıldı';mt.className='match-type match-blend';}
+
+  const rn=document.getElementById('redirectNote');
+  if(rHint){rn.style.display='block';rn.innerHTML='<strong>Yönlendirme:</strong> "'+rawQ+'" için direkt eşleşme bulunamadı — '+rHint;}
+  else{rn.style.display='none';}
+
+  const vb=document.getElementById('verdictBar');
+  vb.className='verdict-bar '+v;
+  document.getElementById('verdictIcon').textContent=v==='green'?'🟢':v==='yellow'?'🟡':'🔴';
+  const vt=document.getElementById('verdictTitle');
+  vt.textContent=v==='green'?'Çek — Güçlü potansiyel':v==='yellow'?'Dikkatli ilerle — Orta potansiyel':'Çekme — Zayıf potansiyel';
+  vt.className=v;
+  document.getElementById('verdictDesc').textContent=type==='product'?(data.blended?'"'+data.name+'" — 1 yayın + "'+data.catName+'" kategori ortalaması ağırlıklı':'"'+data.name+'" — '+data.videos+' yayın verisi'):'"'+data.name+'" kategorisi — '+data.videos+' video ortalaması';
+
+  const hv=vsText(data.hook,BENCHMARK.hook,false),v50=vsText(data.view50,BENCHMARK.view50,false),cv=vsText(data.ctr,BENCHMARK.ctr,false),cpv=vsText(data.cpc,BENCHMARK.cpc,true);
+  document.getElementById('metricsGrid').innerHTML=`<div class="metric-card"><div class="label">Hook Rate</div><div class="value">${pct(data.hook)}</div><div class="vs ${hv.cls}">${hv.text}</div></div><div class="metric-card"><div class="label">%50 İzlenme</div><div class="value">${pct(data.view50)}</div><div class="vs ${v50.cls}">${v50.text}</div></div><div class="metric-card"><div class="label">CTR</div><div class="value">${pct(data.ctr)}</div><div class="vs ${cv.cls}">${cv.text}</div></div><div class="metric-card"><div class="label">Maliyet</div><div class="value">${tl(data.cpc)}</div><div class="vs ${cpv.cls}">${cpv.text}</div></div>`;
+
+  const mH=0.55,mV=0.80,mC=0.075,mP=15;
+  const avg=(p)=>`<div class="bar-avg" style="left:${p.toFixed(1)}%"></div>`;
+  document.getElementById('barCharts').innerHTML=`<div class="benchmark-bar"><label><span>Hook Rate</span><span>${pct(data.hook)} / ort. ${pct(BENCHMARK.hook)}</span></label><div class="bar-track">${avg(BENCHMARK.hook/mH*100)}<div class="bar-fill ${v}" style="width:${Math.min(data.hook/mH*100,100).toFixed(1)}%"></div></div></div><div class="benchmark-bar"><label><span>%50 İzlenme</span><span>${pct(data.view50)} / ort. ${pct(BENCHMARK.view50)}</span></label><div class="bar-track">${avg(BENCHMARK.view50/mV*100)}<div class="bar-fill ${v}" style="width:${Math.min(data.view50/mV*100,100).toFixed(1)}%"></div></div></div><div class="benchmark-bar"><label><span>CTR</span><span>${pct(data.ctr)} / ort. ${pct(BENCHMARK.ctr)}</span></label><div class="bar-track">${avg(BENCHMARK.ctr/mC*100)}<div class="bar-fill ${v}" style="width:${Math.min(data.ctr/mC*100,100).toFixed(1)}%"></div></div></div><div class="benchmark-bar"><label><span>Maliyet (düşük = iyi)</span><span>${tl(data.cpc)} / ort. ${tl(BENCHMARK.cpc)}</span></label><div class="bar-track">${avg(BENCHMARK.cpc/mP*100)}<div class="bar-fill ${v}" style="width:${Math.min(data.cpc/mP*100,100).toFixed(1)}%"></div></div></div>`;
+
+  let ins='';
+  if(v==='green'){if(data.hook>0.35)ins=`<strong>Güçlü hook:</strong> İlk 3 saniyede scroll'u durduran oran ${pct(data.hook)} — A101 ortalamasının çok üzerinde. İçeriği doğru kurguladığında bu ürün çalışır.`;else if(data.view50>0.55)ins=`<strong>Güçlü içerik tüketimi:</strong> İzleyici videoyu %50'ye kadar seyretmiş — ürüne ilgi yüksek. Hook'u biraz güçlendirirse daha fazla kişiye ulaşır.`;else ins=`<strong>Dengeli performans:</strong> Hook, izlenme ve maliyet birlikte çalışıyor. A101 benchmark'ının belirgin üzerinde. Video çekmeye değer.`;}
+  else if(v==='yellow'){if(data.cpc>BENCHMARK.cpc*1.3)ins=`<strong>Dikkat — maliyet yüksek:</strong> ${tl(data.cpc)} ile A101 ortalaması ${tl(BENCHMARK.cpc)}'nin üzerinde. Hook'u güçlendir, ilk 3 saniyede net bir fayda göster. Bütçeyi sınırlı tut, önce 1 video dene.`;else ins=`<strong>Potansiyel var, net değil:</strong> Orta seviye performans. Test amaçlı 1-2 video çek, sonucu gördükten sonra karar ver.`;}
+  else{if(data.hook<0.10)ins=`<strong>Hook sorunu:</strong> İlk 3 saniyede bağlanma ${pct(data.hook)} — kritik seviyenin altında. Format değiştirmeden (demo, önce/sonra, rakamla başla) bütçe yakmak riskli.`;else if(data.cpc>7)ins=`<strong>Yüksek maliyet:</strong> Sonuç başına ${tl(data.cpc)} — çok yüksek. Bu bütçeyi Saklama, Temizlik veya Kişisel Bakım kategorilerine yönlendir.`;else ins=`<strong>Zayıf genel performans:</strong> Hook, izlenme ve CTR birlikte bakıldığında A101 benchmark'ının altında. Bütçeyi üst performanslı kategorilere yönlendirmek daha akıllıca.`;}
+  document.getElementById('insightText').innerHTML=ins;
+}
+
+function doSearch(){
+  const raw=document.getElementById('searchInput').value.trim();
+  if(!raw)return;
+  document.getElementById('suggestions').style.display='none';
+  const q=normalize(raw);
+  const prod=findProduct(q);
+  if(prod){renderResult(blend(prod),'product',null,raw);return;}
+  const red=findRedirect(q);
+  if(red){const rp=PRODUCTS.find(p=>normalize(p.name).includes(normalize(red.prod))||normalize(red.prod).includes(normalize(p.name.split(' ')[0])));if(rp){renderResult(blend(rp),'product',red.hint,raw);return;}}
+  const cat=findCategory(q);
+  if(cat){renderResult(cat,'category','"'+raw+'" için direkt ürün verisi yok — en yakın kategori "'+cat.name+'" ortalaması kullanıldı.',raw);return;}
+  const bestCat=CATEGORIES.reduce((a,b)=>tokenScore(q,normalize(b.name))>tokenScore(q,normalize(a.name))?b:a);
+  renderResult(bestCat,'category','"'+raw+'" için direkt eşleşme bulunamadı — en yakın kategori "'+bestCat.name+'" olarak değerlendirildi.',raw);
+}
+
+const inp=document.getElementById('searchInput');
+inp.addEventListener('input',()=>{
+  const q=normalize(inp.value);
+  if(q.length<2){document.getElementById('suggestions').style.display='none';return;}
+  const pm=PRODUCTS.filter(p=>{const k=normalize(p.key+' '+p.name);return k.includes(q)||tokenScore(q,k)>=0.3;}).slice(0,5);
+  const cm=CATEGORIES.filter(c=>normalize(c.name).includes(q)).slice(0,2);
+  const all=[...pm.map(p=>({label:p.name,tag:'Ürün',obj:p,type:'product'})),...cm.map(c=>({label:c.name,tag:'Kategori',obj:c,type:'category'}))];
+  if(!all.length){document.getElementById('suggestions').style.display='none';return;}
+  const s=document.getElementById('suggestions');
+  s.innerHTML=all.map((a,i)=>`<div class="suggestion-item" data-i="${i}">${a.label}<span class="tag">${a.tag}</span></div>`).join('');
+  s.style.display='block';
+  s.querySelectorAll('.suggestion-item').forEach((el,i)=>{el.addEventListener('click',()=>{inp.value=all[i].label;s.style.display='none';if(all[i].type==='product'){renderResult(blend(all[i].obj),'product',null,all[i].label);}else{renderResult(all[i].obj,'category',null,all[i].label);}});});
+});
+inp.addEventListener('keydown',e=>{if(e.key==='Enter')doSearch();});
+document.addEventListener('click',e=>{if(!e.target.closest('#suggestions')&&!e.target.closest('#searchInput'))document.getElementById('suggestions').style.display='none';});
+</script>
+</body>
+</html>
